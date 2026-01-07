@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Professor VPN</title>
+
+<style>
+:root{
+  --green:#1abc9c;
+  --dark:#0e6655;
+  --bg:#f4fdfb;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:tahoma}
+body{background:var(--bg);padding:20px;color:#2c3e50}
+
+header{text-align:center;margin:40px 0}
+.logo{font-size:3rem;color:var(--dark);font-weight:bold}
+.tagline{margin-top:10px;color:#555}
+
+.products-grid{
+  max-width:1000px;margin:auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:25px
+}
+.product-card{
+  background:#fff;border-radius:18px;padding:25px;
+  box-shadow:0 10px 25px rgba(0,0,0,.08)
+}
+.product-title{color:var(--dark);font-size:1.3rem;margin-bottom:10px}
+.product-description{line-height:1.8;color:#555}
+
+.btn{
+  margin-top:10px;
+  background:linear-gradient(45deg,var(--green),var(--dark));
+  color:#fff;padding:12px;
+  border-radius:12px;border:none;
+  cursor:pointer;text-decoration:none;
+  display:inline-block;font-weight:bold
+}
+
+.panel{
+  max-width:900px;margin:40px auto;
+  background:#fff;border-radius:18px;
+  padding:25px;box-shadow:0 10px 25px rgba(0,0,0,.08)
+}
+
+input{
+  width:100%;padding:12px;
+  border-radius:10px;border:1px solid #ccc;
+  margin-top:10px
+}
+
+/* پنل ادمین */
+#adminPanel{display:none;border:2px dashed var(--green)}
+#logoutBtn{background:#e74c3c}
+
+/* ad مخفی */
+#adminDot{
+  position:fixed;bottom:5px;right:8px;
+  font-size:11px;color:#aaa;
+  cursor:pointer;user-select:none;
+}
+
+/* لاگین ادمین (کاملاً مخفی در شروع) */
+#adminLogin{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.45);
+  align-items:center;justify-content:center;
+}
+#adminLogin .box{
+  background:#fff;padding:25px;
+  border-radius:15px;width:280px;
+  text-align:center
+}
+
+#message{
+  color:green;
+  font-weight:bold;
+  margin-top:10px;
+}
+
+footer{text-align:center;margin:60px 0 20px;color:#666}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Professor VPN</div>
+  <div class="tagline">فروش VPN و کانفیگ اختصاصی</div>
+</header>
+
+<main class="products-grid">
+  <div class="product-card">
+    <h3 class="product-title">VPN نامحدود</h3>
+    <p class="product-description">اتصال پایدار • سرعت بالا • همه اپراتورها</p>
+    <a class="btn" href="https://t.me/ID_AmiirAli" target="_blank">خرید از تلگرام</a>
+  </div>
+  <div class="product-card">
+    <h3 class="product-title">کانفیگ V2Ray</h3>
+    <p class="product-description">ضد فیلترینگ • اندروید و iOS</p>
+    <a class="btn" href="https://t.me/ID_AmiirAli" target="_blank">خرید از تلگرام</a>
+  </div>
+  <div class="product-card">
+    <h3 class="product-title">کانفیگ VIP</h3>
+    <p class="product-description">گیمینگ • پینگ پایین • سرور قوی</p>
+    <a class="btn" href="https://t.me/ID_AmiirAli" target="_blank">خرید از تلگرام</a>
+  </div>
+</main>
+
+<section class="panel">
+<h3>⚠️ توضیحات</h3>
+<p>فقط دریافت کانفیگ از طریق تلگرام می‌باشد و کارت به کارت و پرداخت هزینه فقط از طریق تلگرام می‌باشد.</p>
+
+<h3>📝 ثبت سفارش</h3>
+<input id="tgUser" placeholder="@username تلگرام">
+<button class="btn" onclick="submitOrder()">ثبت سفارش</button>
+
+<ul id="orderList" style="margin-top:10px;"></ul>
+
+<div id="message"></div>
+</section>
+
+<section class="panel" id="adminPanel">
+<h3>🔐 پنل ادمین</h3>
+<ul id="adminOrders"></ul>
+<button class="btn" id="logoutBtn" onclick="logoutAdmin()">خروج</button>
+</section>
+
+<footer>© Professor VPN</footer>
+
+<div id="adminDot" onclick="openAdminLogin()">ad</div>
+
+<div id="adminLogin">
+  <div class="box">
+    <h4>ورود ادمین</h4>
+    <input type="password" id="adminPass" placeholder="رمز">
+    <br><br>
+    <button class="btn" onclick="loginAdmin()">ورود</button>
+  </div>
+</div>
+
+<script>
+const ADMIN_PASSWORD="13883311";
+let orders=JSON.parse(localStorage.getItem("orders")||"[]");
+
+// نمایش سفارش‌ها
+function render(){
+  orderList.innerHTML="";
+  adminOrders.innerHTML="";
+  orders.forEach((o,i)=>{
+    orderList.innerHTML+=`<li>${o.user} - ${o.status}</li>`;
+    adminOrders.innerHTML+=
+      `<li>${o.user} - ${o.status}
+      ${o.status==="در انتظار"?
+      `<button onclick="approve(${i})" class="btn" style="margin-left:5px;">تأیید</button>`:""}
+      </li>`;
+  });
+}
+render();
+
+function submitOrder(){
+  const u=tgUser.value.trim();
+  if(!u){alert("نام کاربری را وارد کن"); return;}
+  orders.push({user:u,status:"در انتظار"});
+  localStorage.setItem("orders",JSON.stringify(orders));
+  tgUser.value="";
+  document.getElementById("message").innerText="";
+  render();
+}
+
+function openAdminLogin(){
+  document.getElementById("adminLogin").style.display="flex";
+}
+
+function loginAdmin(){
+  if(adminPass.value===ADMIN_PASSWORD){
+    localStorage.setItem("admin","1");
+    adminLogin.style.display="none";
+    adminPanel.style.display="block";
+    render();
+  }else alert("رمز اشتباه");
+}
+
+function logoutAdmin(){
+  localStorage.removeItem("admin");
+  location.reload();
+}
+
+function approve(i){
+  orders[i].status="تأیید شد ✅";
+  localStorage.setItem("orders",JSON.stringify(orders));
+  render();
+  // پیام برای کاربر بعد از تأیید
+  document.getElementById("message").innerText=
+    `سفارش شما تأیید شد. برای دریافت کانفیگ به تلگرام مراجعه کنید.`;
+}
+
+// اگر قبلاً وارد شده ادمین
+if(localStorage.getItem("admin")==="1"){
+  adminPanel.style.display="block";
+}
+</script>
+
+</body>
+</html>
